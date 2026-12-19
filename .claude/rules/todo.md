@@ -1,0 +1,12 @@
+# TODO
+
+What is left lives in two files at the repository root, one plain list item each (`- ...`, no checkbox):
+- `TODO.md`: Claude's tasks, in the order they can be done, each naming what it waits for (a task, a decision, a check). Work wanted someday, a known gap of a finished part included, is a task too, at the end.
+- No file holds the owner's decisions: one only the owner can make is asked in the session as soon as it comes up (in Korean: the question, the options, the recommendation first), at the latest in the session's final report, while the rest of `TODO.md` goes on; until answered its task stays in `TODO.md`, its item holding the question and the recommendation. Any other choice Claude makes itself, the best for the project's goal, and records where the work lands.
+- `TODO.checks.md`: work Claude finished that only a person can confirm, each item as exact steps with an expected result (`todo-items` skill).
+
+A request with several tasks goes into `TODO.md` first, before the work starts. Each item is deleted as soon as it is done, in the same commit as the work, so the files only ever list what is left (an emptied section or file goes too). A task found on the way that the request needs becomes an item too. The owner may write notes at the top of `TODO.md` in any language: a session takes them first, turning each into items or answering it, and deletes it.
+
+A session may stop at any moment (a token or usage limit) and its transcript is deleted later, so whatever a task leaves open (a follow-up offered, a flaw or an unchecked case found on the way) goes into one of these files in the task's commit, never only the session or its final report. Each item stands on its own for a session that never saw this one, with no line number or commit in it. These files are searched by Grep `-o`, `count` or `files_with_matches` with a `head_limit`, never plainly (a long line each). Before writing a `TODO.checks.md` item, restructuring `TODO.md`, or proceeding with it (a new session told only to do so), load the `todo-items` skill.
+
+A public repository keeps none of these files once a task ends: the task does its follow-ups itself, asks the owner the decisions its work needs in the session, before the work that waits on them, and names its checks and any gap it leaves in its final report. Only a task cut off midway leaves them there, and the next session takes them first.
