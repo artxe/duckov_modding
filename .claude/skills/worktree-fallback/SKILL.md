@@ -1,0 +1,25 @@
+---
+name: worktree-fallback
+description: When worktree isolation is refused (core.worktree redirect), a locked worktree is left over, or work is in .tmp/wt/.
+---
+
+# Worktree fallback
+
+Read `local.md` beside this file first if there is one.
+
+On Windows, Claude Code compares the session's folder with git's case-sensitively (anthropics/claude-code#91618): with a lowercase drive letter in the session's folder (as VS Code opens it) and git's uppercase, `isolation: "worktree"` is refused ("git resolves its working tree to ... (a core.worktree redirect ...)") and leaves a locked worktree. A project tracking `in.js`, `mkwt.js` and `rmwt.js` in `tools/wt/` uses those wherever `.tmp/` is named below; otherwise they live in `.tmp/`. Such a session, or a wave brief's fallback, makes the worktree by `node tools/wt/mkwt.js <name>` where tracked (a bare `git worktree add` leaves no `node_modules`), else by `git worktree add --quiet .tmp/wt/<name> -b wt-<name>`. Its subagent:
+- runs a command as `cd .tmp/wt/<name> && <command>` in one Bash call, which keeps the shell's own quoting, or through `node .tmp/in.js <name> <program> [args...]` (a bare `node <script>` runs on the main tree's files), a script running it with cwd `.tmp/wt/<name>` (`spawnSync` with `cwd`, `shell: true` on Windows and `windowsHide`; a `.ps1` through `powershell -NoProfile -ExecutionPolicy Bypass -File` and a `.js` through `node`, never handed to the shell, which opens it in its associated app; written with `import`; a session missing it rewrites it). A failed call prints no error text, so read the program's own output file before a variant. A program path is quoted with backslashes, `"..\..\..\.venv\Scripts\python.exe"` (cmd reads `/` as a switch); a program writing to its cwd gets an explicit output path. `in.js` resolves `.tmp/wt/<name>` from the cwd and fails with `spawnSync cmd.exe ENOENT` outside the repository root;
+- creates and edits worktree files by `node .claude/scripts/edit_files.js --in .tmp/wt/<name>` (`patch-script` skill), and, unless `claudeMdExcludes` of `.claude/settings.json` names `.tmp/wt/*/CLAUDE.md`, never uses Read, Grep, Write or Edit on a path under `.tmp/wt/<name>/` (each re-injects every rule): it searches by `git grep -n` through the runner, reads an unchanged file by the main tree's path and a changed one (uncommitted work, a hunt's leftover, a merge-in conflict) by `node .tmp/in.js <name> git diff -- <file>`;
+- keeps scripts, outputs and message files in the main tree's `.tmp/<name>/` (a fresh worktree has no `.tmp/`; the brief says so), as `node .tmp/in.js <name> node ../../<name>/<script>.js`; `.tmp/wt/<name>/` is touched only for files its branch commits. Such a script's cwd is the worktree: a relative `--env-file` fails, and it imports tree files through `pathToFileURL(join(process.cwd(), ...))`;
+- adds and removes a hunt's temporary counters (its marked lines) by `.tmp/` patch scripts on worktree files, never Edit calls (`git checkout` drops every uncommitted edit: commit the work first);
+- commits with `git commit -F ../../<name>/msg.txt` through the runner, the message in the main tree's `.tmp/<name>/` (the shell splits a multi-word `-m` into pathspecs; Git Bash mangles `-m` text starting with `/` or holding `/__x`);
+- where its runner's shell cuts `|`, `(`, `\b` or `&` (a `?a=1&b=2` URL), runs such a command by a `.tmp/` script that `spawnSync`s without a shell; a vitest `-t` filter with spaces is split there and the whole file runs: one word, or a shell-less script;
+- runs tests as `node .claude/scripts/todo_claims.js run vitest node .tmp/in.js <name> npx vitest run <files> --reporter=dot` (`node node_modules/vitest/vitest.mjs` works once `node_modules` is junctioned);
+- type-checks Python as `node .tmp/in.js <name> "..\..\..\.venv\Scripts\python.exe" -m ty check --python "..\..\..\.venv" <package> tests`; without `--python` every third-party import is unresolved;
+- after a `git worktree add -b` that failed on an existing folder (a removed worktree's empty leftover), may find the branch made: `git branch --list wt-<name>`, and if it is there with no commit of its own, adds the worktree without `-b`;
+- never `git stash` (shared by every worktree: another part's `stash pop` takes it); old code is tested by committing a `wip` and checking out its parent into a `.tmp/<name>/` copy;
+- resolves a merge conflict by one `.tmp/<name>/` script rewriting the block, and never a bare `git diff` after a conflicted merge-in. In `TODO*.md`: `git diff --name-only --diff-filter=U`, a Grep `-n` of `^(<<<<<<<|=======|>>>>>>>)`, then the script, never `git diff -- TODO.md` (long lines);
+- for a browser test loading a `node_modules/` file by a worktree-relative path, copies that file in from the main tree first, else every such test fails (often timeouts).
+
+
+Read `setup.md` beside this file for: removing a refused or leftover worktree (also "Filename too long"), a project or PC without `in.js` / `mkwt.js` / `rmwt.js`, a hunt or design delivering new files, landing when the base moved, and a long `TODO.md` item.
